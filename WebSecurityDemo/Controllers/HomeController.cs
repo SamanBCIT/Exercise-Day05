@@ -13,7 +13,6 @@ namespace WebSecurityDemo.Controllers
             _customerRepo = customerRepo;
         }
 
-        // Home page – show all customers
         public IActionResult Index(string message = "")
         {
             ViewBag.Message = message;
@@ -21,13 +20,13 @@ namespace WebSecurityDemo.Controllers
             return View(customers);
         }
 
-        // GET delete
+        //  SECURED CUSTOMER DELETE — POST + AntiForgeryToken
+        [HttpPost]
         [Authorize(Roles = "Manager")]
+        [ValidateAntiForgeryToken]
         public IActionResult DeleteCustomer(int customerId)
         {
             string message = _customerRepo.DeleteCustomer(customerId);
-
-            // Redirect back to the list with a status message
             return RedirectToAction(nameof(Index), new { message });
         }
 

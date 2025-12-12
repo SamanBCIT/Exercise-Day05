@@ -4,7 +4,6 @@ using WebSecurityDemo.ViewModels;
 
 namespace WebSecurityDemo.Controllers
 {
-    //[Authorize(Roles = "Admin")]
     public class RoleController : Controller
     {
         private readonly ILogger<RoleController> _logger;
@@ -49,7 +48,9 @@ namespace WebSecurityDemo.Controllers
             return View(roleVM);
         }
 
-        [HttpGet]
+        // 🔒 SECURED DELETE — POST + AntiForgeryToken
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Delete(string roleName)
         {
             if (string.IsNullOrWhiteSpace(roleName))
@@ -59,18 +60,11 @@ namespace WebSecurityDemo.Controllers
 
             bool success = _roleRepo.DeleteRole(roleName);
 
-            if (!success)
-            {
-                TempData["Message"] = $"Failed to delete role: {roleName}";
-            }
-            else
-            {
-                TempData["Message"] = $"Role '{roleName}' was deleted.";
-            }
+            TempData["Message"] = success
+                ? $"Role '{roleName}' was deleted."
+                : $"Failed to delete role: {roleName}";
 
             return RedirectToAction(nameof(Index));
         }
     }
 }
-
-

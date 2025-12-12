@@ -5,7 +5,6 @@ using WebSecurityDemo.ViewModels;
 
 namespace WebSecurityDemo.Controllers
 {
-    //[Authorize(Roles = "Admin")]
     public class UserRoleController : Controller
     {
         private readonly UserRepository _userRepo;
@@ -21,23 +20,22 @@ namespace WebSecurityDemo.Controllers
             _userRoleRepo = userRoleRepo;
         }
 
-        // Show all users
         public IActionResult Index()
         {
             var users = _userRepo.GetAllUsers();
             return View(users);
         }
 
-        // Show all roles for a specific user
         public async Task<IActionResult> Detail(string userName)
         {
             var roles = await _userRoleRepo.GetUserRolesAsync(userName);
-
             ViewBag.UserName = userName;
             return View(roles);
         }
 
-        // Delete role from user
+        //  SECURED DELETE — POST + AntiForgeryToken
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(string userName, string roleName)
         {
             if (string.IsNullOrEmpty(userName) || string.IsNullOrEmpty(roleName))
@@ -48,26 +46,19 @@ namespace WebSecurityDemo.Controllers
 
             var result = await _userRoleRepo.RemoveUserRoleAsync(userName, roleName);
 
-            if (result)
-            {
-                TempData["Message"] = $"Role '{roleName}' removed from user '{userName}'.";
-            }
-            else
-            {
-                TempData["Message"] = $"Unable to remove role '{roleName}'.";
-            }
+            TempData["Message"] = result
+                ? $"Role '{roleName}' removed from user '{userName}'."
+                : $"Unable to remove role '{roleName}'.";
 
             return RedirectToAction("Detail", new { userName });
         }
 
-        // Present user with ability to assign roles to a user.
         public IActionResult Create(string userName)
         {
             BuildDropdownLists(userName);
             return View();
         }
 
-        // Assigns role to user.
         [HttpPost]
         public async Task<IActionResult> Create(UserRoleVM userRoleVM)
         {
@@ -97,7 +88,6 @@ namespace WebSecurityDemo.Controllers
 
         private void BuildDropdownLists(string selectedUser)
         {
-            // --- Users dropdown ---
             var users = _userRepo.GetAllUsers();
 
             ViewBag.UserSelectList = new SelectList(
@@ -111,7 +101,6 @@ namespace WebSecurityDemo.Controllers
                 selectedUser
             );
 
-            // --- Roles dropdown ---
             var roles = _roleRepo.GetAllRoles();
 
             ViewBag.RoleSelectList = new SelectList(
